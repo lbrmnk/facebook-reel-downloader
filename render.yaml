@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: facebook-reel-downloader
+    runtime: docker
+    plan: starter
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
