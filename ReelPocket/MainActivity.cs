@@ -5,8 +5,6 @@ using Android.Webkit;
 using Android.Widget;
 using Android.Graphics;
 using Android.Content;
-using Android.Content.Clipboard;
-using System.Text;
 
 namespace ReelPocket;
 
@@ -93,7 +91,7 @@ public class MainActivity : Activity
             copy.Click += (_, _) =>
             {
                 var clipboard = (ClipboardManager?)GetSystemService(ClipboardService);
-                clipboard?.PrimaryClip = ClipData.NewPlainText("ReelPocket crash", ex + Environment.NewLine + "Log: " + logPath);
+                if (clipboard is not null) clipboard.PrimaryClip = ClipData.NewPlainText("ReelPocket crash", ex + Environment.NewLine + "Log: " + logPath);
                 Toast.MakeText(this, "Chyba zkopírována", ToastLength.Short)?.Show();
             };
             root.AddView(heading);
