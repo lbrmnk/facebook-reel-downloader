@@ -25,7 +25,7 @@ jobs:
       # Keep the Android debug signing key stable between GitHub-hosted runners.
       # This allows future APKs to install as updates instead of package conflicts.
       - name: Restore persistent Android signing key
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ~/.android/debug.keystore
           key: reelpocket-android-debug-keystore-v1
@@ -48,6 +48,13 @@ jobs:
 
       - name: Build installable debug APK
         run: dotnet publish ReelPocket/ReelPocket.csproj -f net10.0-android -c Debug -p:AndroidPackageFormat=apk
+
+
+      - name: Save persistent Android signing key
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: reelpocket-android-debug-keystore-v1
 
       - name: Publish APK as direct download
         uses: softprops/action-gh-release@v2
