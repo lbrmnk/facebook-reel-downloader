@@ -57,6 +57,6 @@ internal static class CrashLog
     public static string Read()
     {
         try { return System.IO.File.Exists(FilePath) ? System.IO.File.ReadAllText(FilePath) : "Log je prázdný."; }
-        catch (Exception ex) { return ex.ToString(); }
+        catch (System.Exception ex) { return ex.ToString(); }
     }
 }
