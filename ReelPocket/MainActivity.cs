@@ -4,7 +4,9 @@ using Android.Views;
 using Android.Webkit;
 using Android.Widget;
 using Android.Graphics;
-using System.Collections.Concurrent;
+using Android.Content;
+using Android.Content.Clipboard;
+using System.Text;
 
 namespace ReelPocket;
 
@@ -16,14 +18,93 @@ public class MainActivity : Activity
     Button? downloadButton;
     string? latestVideoUrl;
     string? latestPageUrl;
+    string? logPath;
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
-        base.OnCreate(savedInstanceState);
-        Window?.SetStatusBarColor(Color.Rgb(18, 20, 29));
-        BuildUi();
-        ConfigureWebView();
-        web!.LoadUrl("https://www.facebook.com/");
+        RegisterCrashLogging();
+        try
+        {
+            base.OnCreate(savedInstanceState);
+            logPath = Path.Combine(FilesDir!.AbsolutePath, "reelpocket-crash.log");
+            LogInfo("OnCreate started");
+            Window?.SetStatusBarColor(Color.Rgb(18, 20, 29));
+            BuildUi();
+            ConfigureWebView();
+            LogInfo("Loading Facebook");
+            web!.LoadUrl("https://www.facebook.com/");
+        }
+        catch (Exception ex)
+        {
+            LogException("OnCreate", ex);
+            ShowStartupError(ex);
+        }
+    }
+
+    void RegisterCrashLogging()
+    {
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception ex) LogException("AppDomain.UnhandledException", ex);
+            else LogInfo("AppDomain.UnhandledException: " + args.ExceptionObject);
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            LogException("TaskScheduler.UnobservedTaskException", args.Exception);
+            args.SetObserved();
+        };
+    }
+
+    void LogInfo(string message)
+    {
+        try
+        {
+            logPath ??= Path.Combine(FilesDir!.AbsolutePath, "reelpocket-crash.log");
+            File.AppendAllText(logPath, $"[{DateTime.Now:O}] INFO {message}{Environment.NewLine}");
+            Android.Util.Log.Info("ReelPocket", message);
+        }
+        catch { }
+    }
+
+    void LogException(string source, Exception ex)
+    {
+        var message = $"[{DateTime.Now:O}] ERROR {source}{Environment.NewLine}{ex}{Environment.NewLine}";
+        try
+        {
+            logPath ??= Path.Combine(FilesDir!.AbsolutePath, "reelpocket-crash.log");
+            File.AppendAllText(logPath, message);
+        }
+        catch { }
+        try { Android.Util.Log.Error("ReelPocket", message); } catch { }
+    }
+
+    void ShowStartupError(Exception ex)
+    {
+        try
+        {
+            var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
+            root.SetPadding(24, 24, 24, 24);
+            root.SetBackgroundColor(Color.Rgb(24, 24, 30));
+            var heading = new TextView(this) { Text = "ReelPocket se nepodařilo spustit", TextSize = 20 };
+            heading.SetTextColor(Color.White);
+            var details = new TextView(this) { Text = ex.ToString(), TextSize = 12 };
+            details.SetTextColor(Color.Rgb(235, 190, 190));
+            var copy = new Button(this) { Text = "Kopírovat chybu" };
+            copy.Click += (_, _) =>
+            {
+                var clipboard = (ClipboardManager?)GetSystemService(ClipboardService);
+                clipboard?.PrimaryClip = ClipData.NewPlainText("ReelPocket crash", ex + Environment.NewLine + "Log: " + logPath);
+                Toast.MakeText(this, "Chyba zkopírována", ToastLength.Short)?.Show();
+            };
+            root.AddView(heading);
+            root.AddView(details, new LinearLayout.LayoutParams(-1, 0, 1));
+            root.AddView(copy);
+            SetContentView(root);
+        }
+        catch
+        {
+            try { Toast.MakeText(this, "ReelPocket spadl při startu. Log: " + logPath, ToastLength.Long)?.Show(); } catch { }
+        }
     }
 
     void BuildUi()
@@ -98,7 +179,11 @@ public class MainActivity : Activity
             manager?.Enqueue(request);
             status!.Text = "Stahování předáno Androidu. Průběh najdeš v oznámeních.";
         }
-        catch (Exception ex) { status!.Text = "Stažení se nepodařilo: " + ex.Message; }
+        catch (Exception ex)
+        {
+            LogException("DownloadLatest", ex);
+            status!.Text = "Stažení se nepodařilo: " + ex.Message;
+        }
     }
 
     public override void OnBackPressed()
