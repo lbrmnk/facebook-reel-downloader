@@ -26,6 +26,7 @@ public class MainActivity : Activity
             base.OnCreate(savedInstanceState);
             logPath = System.IO.Path.Combine(FilesDir!.AbsolutePath, "reelpocket-crash.log");
             LogInfo("OnCreate started");
+            ShowPreviousCrashIfAny();
             Window?.SetStatusBarColor(Color.Rgb(18, 20, 29));
             BuildUi();
             ConfigureWebView();
@@ -37,6 +38,23 @@ public class MainActivity : Activity
             LogException("OnCreate", ex);
             ShowStartupError(ex);
         }
+    }
+
+    void ShowPreviousCrashIfAny()
+    {
+        var crash = CrashLog.Read();
+        if (string.IsNullOrWhiteSpace(crash) || crash == "Log je prázdný.") return;
+        new AlertDialog.Builder(this)
+            .SetTitle("Předchozí pád ReelPocket")
+            .SetMessage("Aplikace při minulém spuštění zaznamenala chybu. Zkopíruj celý log a pošli mi ho.\\n\\n" + crash)
+            .SetPositiveButton("Kopírovat celý log", (_, _) =>
+            {
+                var clipboard = (ClipboardManager?)GetSystemService(ClipboardService);
+                if (clipboard is not null) clipboard.PrimaryClip = ClipData.NewPlainText("ReelPocket crash log", crash);
+                Toast.MakeText(this, "Celý log zkopírován", ToastLength.Short)?.Show();
+            })
+            .SetNegativeButton("Zavřít", (_, _) => { })
+            .Show();
     }
 
     void RegisterCrashLogging()
