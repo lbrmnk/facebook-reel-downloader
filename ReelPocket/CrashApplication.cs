@@ -1,0 +1,62 @@
+using Android.App;
+using Android.Runtime;
+using Java.Lang;
+
+namespace ReelPocket;
+
+[Application]
+public sealed class CrashApplication : Application
+{
+    public CrashApplication(IntPtr handle, JniHandleOwnership ownership) : base(handle, ownership) { }
+
+    public override void OnCreate()
+    {
+        base.OnCreate();
+        AndroidEnvironment.UnhandledExceptionRaiser += (_, args) =>
+            CrashLog.Write("AndroidEnvironment.UnhandledExceptionRaiser", args.Exception.ToString());
+
+        Thread.DefaultUncaughtExceptionHandler =
+            new NativeCrashHandler(Thread.DefaultUncaughtExceptionHandler);
+        CrashLog.Write("Application.OnCreate", "Application initialized");
+    }
+}
+
+sealed class NativeCrashHandler : Java.Lang.Object, Thread.IUncaughtExceptionHandler
+{
+    readonly Thread.IUncaughtExceptionHandler? previous;
+    public NativeCrashHandler(Thread.IUncaughtExceptionHandler? previous) => this.previous = previous;
+
+    public void UncaughtException(Thread? thread, Throwable? throwable)
+    {
+        CrashLog.Write("Thread.UncaughtException", throwable?.ToString() ?? "Unknown Java exception");
+        previous?.UncaughtException(thread, throwable);
+    }
+}
+
+internal static class CrashLog
+{
+    static readonly object Gate = new();
+
+    public static string FilePath =>
+        System.IO.Path.Combine(Application.Context.FilesDir!.AbsolutePath, "reelpocket-native-crash.log");
+
+    public static void Write(string source, string details)
+    {
+        try
+        {
+            lock (Gate)
+            {
+                var entry = $"[{DateTimeOffset.Now:O}] {source}{Environment.NewLine}{details}{Environment.NewLine}{Environment.NewLine}";
+                System.IO.File.AppendAllText(FilePath, entry);
+                Android.Util.Log.Error("ReelPocketCrash", entry);
+            }
+        }
+        catch { }
+    }
+
+    public static string Read()
+    {
+        try { return System.IO.File.Exists(FilePath) ? System.IO.File.ReadAllText(FilePath) : "Log je prázdný."; }
+        catch (Exception ex) { return ex.ToString(); }
+    }
+}
