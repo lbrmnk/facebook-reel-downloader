@@ -15,20 +15,20 @@ public sealed class CrashApplication : Application
         AndroidEnvironment.UnhandledExceptionRaiser += (_, args) =>
             CrashLog.Write("AndroidEnvironment.UnhandledExceptionRaiser", args.Exception.ToString());
 
-        Thread.DefaultUncaughtExceptionHandler =
-            new NativeCrashHandler(Thread.DefaultUncaughtExceptionHandler);
+        Java.Lang.Thread.DefaultUncaughtExceptionHandler =
+            new NativeCrashHandler(Java.Lang.Thread.DefaultUncaughtExceptionHandler);
         CrashLog.Write("Application.OnCreate", "Application initialized");
     }
 }
 
-sealed class NativeCrashHandler : Java.Lang.Object, Thread.IUncaughtExceptionHandler
+sealed class NativeCrashHandler : Java.Lang.Object, Java.Lang.Thread.IUncaughtExceptionHandler
 {
-    readonly Thread.IUncaughtExceptionHandler? previous;
-    public NativeCrashHandler(Thread.IUncaughtExceptionHandler? previous) => this.previous = previous;
+    readonly Java.Lang.Thread.IUncaughtExceptionHandler? previous;
+    public NativeCrashHandler(Java.Lang.Thread.IUncaughtExceptionHandler? previous) => this.previous = previous;
 
     public void UncaughtException(Thread? thread, Throwable? throwable)
     {
-        CrashLog.Write("Thread.UncaughtException", throwable?.ToString() ?? "Unknown Java exception");
+        CrashLog.Write("Java.Lang.Thread.UncaughtException", throwable?.ToString() ?? "Unknown Java exception");
         previous?.UncaughtException(thread, throwable);
     }
 }
