@@ -30,7 +30,8 @@ public class MainActivity : Activity
     {
         var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
         root.SetBackgroundColor(Color.Rgb(18, 20, 29));
-        var bar = new LinearLayout(this) { Orientation = Orientation.Horizontal, Gravity = GravityFlags.CenterVertical };
+        var bar = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        bar.SetGravity(GravityFlags.CenterVertical);
         bar.SetPadding(12, 8, 12, 8);
         var back = new Button(this) { Text = "‹" };
         back.Click += (_, _) => { if (web?.CanGoBack() == true) web.GoBack(); };
@@ -66,7 +67,7 @@ public class MainActivity : Activity
 
     void OnMediaRequest(string url, string? mime, string? page)
     {
-        if (!Android.Net.Uri.TryParse(url, out var uri) || uri.Scheme != "https") return;
+        if (!Android.Net.Uri.TryParse(url, out var uri) || uri?.Scheme != "https") return;
         bool mp4 = url.Contains(".mp4", StringComparison.OrdinalIgnoreCase) || mime?.Equals("video/mp4", StringComparison.OrdinalIgnoreCase) == true;
         if (!mp4) return;
         latestVideoUrl = url;
