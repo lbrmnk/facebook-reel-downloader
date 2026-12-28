@@ -3,6 +3,7 @@ package cz.lbrmnk.reelpocket
 import android.app.Activity
 import android.app.DownloadManager
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.view.Gravity
@@ -34,8 +35,33 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.rgb(18, 20, 29)
         buildUi()
         configureWebView()
-        web.loadUrl("https://www.facebook.com/")
+        handleIncomingShare(intent)
+        if (intent?.action != Intent.ACTION_SEND) web.loadUrl("https://www.facebook.com/")
     }
+
+    private fun openFacebookExternally() {
+        val uri = android.net.Uri.parse("https://www.facebook.com/")
+        val facebookIntent = packageManager.getLaunchIntentForPackage("com.facebook.katana")
+        if (facebookIntent != null) {
+            facebookIntent.action = Intent.ACTION_VIEW
+            facebookIntent.data = uri
+            try { startActivity(facebookIntent); status.text = "Facebook otevřen. Otevři Reel a použij Sdílet → ReelPocket."; return } catch (_: Exception) { }
+        }
+        try { startActivity(Intent(Intent.ACTION_VIEW, uri)); status.text = "Facebook otevřen v prohlížeči. Po otevření Reelu použij Sdílet → ReelPocket." }
+        catch (ex: Exception) { status.text = "Facebook se nepodařilo otevřít: " + ex.message }
+    }
+
+    private fun handleIncomingShare(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_SEND) return
+        val shared = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+        val link = Regex("https?://\\\\S+").find(shared)?.value?.trimEnd('.', ',', ')', ']')
+        if (link.isNullOrBlank()) { status.text = "Sdílený obsah neobsahuje odkaz na Reel."; return }
+        latestPageUrl = link
+        status.text = "Přijat odkaz na Reel. Přihlášení z Facebooku se mezi aplikacemi nesdílí; odkaz: " + link
+        Toast.makeText(this, "Odkaz na Reel přijat", Toast.LENGTH_LONG).show()
+    }
+
+    override fun onNewIntent(intent: Intent?) { super.onNewIntent(intent); setIntent(intent); handleIncomingShare(intent) }
 
     private fun buildUi() {
         val root = LinearLayout(this).apply {
@@ -52,8 +78,8 @@ class MainActivity : Activity() {
             setOnClickListener { if (web.canGoBack()) web.goBack() }
         }
         val home = Button(this).apply {
-            text = "Facebook"
-            setOnClickListener { web.loadUrl("https://www.facebook.com/") }
+            text = "Otevřít Facebook"
+            setOnClickListener { openFacebookExternally() }
         }
         downloadButton = Button(this).apply {
             text = "Stáhnout video"
@@ -66,7 +92,7 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.WRAP_CONTENT, 48
         ))
         status = TextView(this).apply {
-            text = "Přihlas se na Facebooku a otevři Reel."
+            text = "Přihlášení proběhne ve Facebook aplikaci nebo prohlížeči. Pak Reel sdílej do ReelPocket."
             textSize = 13f
             setTextColor(Color.rgb(220, 222, 232))
             setPadding(14, 8, 14, 8)
