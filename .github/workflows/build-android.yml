@@ -1,16 +1,15 @@
-name: Build ReelPocket APK
+name: Build ReelPocket native APK
 
 on:
   workflow_dispatch:
   push:
     paths:
-      - "ReelPocket/**"
+      - "android-native/**"
       - ".github/workflows/build-android.yml"
 
 permissions:
   contents: write
 
-# Do not let two builds replace the same GitHub Release assets concurrently.
 concurrency:
   group: reelpocket-android-release
   cancel-in-progress: false
@@ -22,18 +21,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
-          dotnet-version: 10.0.x
+          distribution: temurin
+          java-version: "17"
 
-      # Keep the Android debug signing key stable between GitHub-hosted runners.
-      # This allows future APKs to install as updates instead of package conflicts.
       - name: Restore persistent Android signing key
         uses: actions/cache/restore@v4
         with:
           path: ~/.android/debug.keystore
-          key: reelpocket-android-debug-keystore-v1
+          key: reelpocket-native-debug-keystore-v1
 
       - name: Create signing key on first build
         run: |
@@ -48,26 +46,28 @@ jobs:
               -keyalg RSA -keysize 2048 -validity 10000
           fi
 
-      - name: Install Android workload
-        run: dotnet workload install android
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
 
-      - name: Build installable debug APK
-        run: dotnet publish ReelPocket/ReelPocket.csproj -f net10.0-android -c Debug -p:AndroidPackageFormat=apk
-
+      - name: Build native Kotlin APK
+        working-directory: android-native
+        run: gradle --no-daemon assembleDebug
 
       - name: Save persistent Android signing key
         uses: actions/cache/save@v4
         with:
           path: ~/.android/debug.keystore
-          key: reelpocket-android-debug-keystore-v1
+          key: reelpocket-native-debug-keystore-v1
 
       - name: Publish APK as direct download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: ReelPocket APK build ${{ github.run_number }}
-          body: Automatically built Android APK. The signing key is persisted between builds for in-place updates.
+          tag_name: native-build-${{ github.run_number }}
+          name: ReelPocket native APK build ${{ github.run_number }}
+          body: Native Kotlin Android build. Package ID cz.lbrmnk.reelpocket.native. Persistent signing key is used for in-place updates.
           prerelease: false
           make_latest: true
-          files: ReelPocket/bin/Debug/net10.0-android/*-Signed.apk
+          files: android-native/app/build/outputs/apk/debug/app-debug.apk
           fail_on_unmatched_files: true
