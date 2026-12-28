@@ -24,7 +24,7 @@ public class MainActivity : Activity
         try
         {
             base.OnCreate(savedInstanceState);
-            logPath = Path.Combine(FilesDir!.AbsolutePath, "reelpocket-crash.log");
+            logPath = System.IO.Path.Combine(FilesDir!.AbsolutePath, "reelpocket-crash.log");
             LogInfo("OnCreate started");
             Window?.SetStatusBarColor(Color.Rgb(18, 20, 29));
             BuildUi();
@@ -57,8 +57,8 @@ public class MainActivity : Activity
     {
         try
         {
-            logPath ??= Path.Combine(FilesDir!.AbsolutePath, "reelpocket-crash.log");
-            File.AppendAllText(logPath, $"[{DateTime.Now:O}] INFO {message}{Environment.NewLine}");
+            logPath ??= System.IO.Path.Combine(FilesDir!.AbsolutePath, "reelpocket-crash.log");
+            File.AppendAllText(logPath, $"[{DateTime.Now:O}] INFO {message}{System.Environment.NewLine}");
             Android.Util.Log.Info("ReelPocket", message);
         }
         catch { }
@@ -66,10 +66,10 @@ public class MainActivity : Activity
 
     void LogException(string source, Exception ex)
     {
-        var message = $"[{DateTime.Now:O}] ERROR {source}{Environment.NewLine}{ex}{Environment.NewLine}";
+        var message = $"[{DateTime.Now:O}] ERROR {source}{System.Environment.NewLine}{ex}{System.Environment.NewLine}";
         try
         {
-            logPath ??= Path.Combine(FilesDir!.AbsolutePath, "reelpocket-crash.log");
+            logPath ??= System.IO.Path.Combine(FilesDir!.AbsolutePath, "reelpocket-crash.log");
             File.AppendAllText(logPath, message);
         }
         catch { }
@@ -91,7 +91,7 @@ public class MainActivity : Activity
             copy.Click += (_, _) =>
             {
                 var clipboard = (ClipboardManager?)GetSystemService(ClipboardService);
-                if (clipboard is not null) clipboard.PrimaryClip = ClipData.NewPlainText("ReelPocket crash", ex + Environment.NewLine + "Log: " + logPath);
+                if (clipboard is not null) clipboard.PrimaryClip = ClipData.NewPlainText("ReelPocket crash", ex + System.Environment.NewLine + "Log: " + logPath);
                 Toast.MakeText(this, "Chyba zkopírována", ToastLength.Short)?.Show();
             };
             root.AddView(heading);
