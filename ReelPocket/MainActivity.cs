@@ -67,7 +67,7 @@ public class MainActivity : Activity
 
     void OnMediaRequest(string url, string? mime, string? page)
     {
-        if (!Android.Net.Uri.TryParse(url, out var uri) || uri?.Scheme != "https") return;
+        if (!System.Uri.TryCreate(url, System.UriKind.Absolute, out var uri) || uri?.Scheme != "https") return;
         bool mp4 = url.Contains(".mp4", StringComparison.OrdinalIgnoreCase) || mime?.Equals("video/mp4", StringComparison.OrdinalIgnoreCase) == true;
         if (!mp4) return;
         latestVideoUrl = url;
