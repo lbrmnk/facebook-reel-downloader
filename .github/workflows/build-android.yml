@@ -10,6 +10,11 @@ on:
 permissions:
   contents: write
 
+# Do not let two builds replace the same GitHub Release assets concurrently.
+concurrency:
+  group: reelpocket-android-release
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
