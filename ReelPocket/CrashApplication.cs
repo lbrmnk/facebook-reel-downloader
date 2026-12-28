@@ -26,7 +26,7 @@ sealed class NativeCrashHandler : Java.Lang.Object, Java.Lang.Thread.IUncaughtEx
     readonly Java.Lang.Thread.IUncaughtExceptionHandler? previous;
     public NativeCrashHandler(Java.Lang.Thread.IUncaughtExceptionHandler? previous) => this.previous = previous;
 
-    public void UncaughtException(Thread? thread, Throwable? throwable)
+    public void UncaughtException(Java.Lang.Thread? thread, Throwable? throwable)
     {
         CrashLog.Write("Java.Lang.Thread.UncaughtException", throwable?.ToString() ?? "Unknown Java exception");
         previous?.UncaughtException(thread, throwable);
