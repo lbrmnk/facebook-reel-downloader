@@ -54,7 +54,7 @@ class MainActivity : Activity() {
     private fun handleIncomingShare(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND) return
         val shared = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
-        val link = Regex("https?://\\\\S+").find(shared)?.value?.trimEnd('.', ',', ')', ']')
+        val link = Regex("https?://\\S+").find(shared)?.value?.trimEnd('.', ',', ')', ']')
         if (link.isNullOrBlank()) { status.text = "Sdílený obsah neobsahuje odkaz na Reel."; return }
         latestPageUrl = link
         status.text = "Přijat odkaz na Reel. Přihlášení z Facebooku se mezi aplikacemi nesdílí; odkaz: " + link
