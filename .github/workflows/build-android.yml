@@ -7,6 +7,9 @@ on:
       - "ReelPocket/**"
       - ".github/workflows/build-android.yml"
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,10 +28,13 @@ jobs:
       - name: Build installable debug APK
         run: dotnet publish ReelPocket/ReelPocket.csproj -f net10.0-android -c Debug -p:AndroidPackageFormat=apk
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Publish APK as direct download
+        uses: softprops/action-gh-release@v2
         with:
-          name: ReelPocket-debug-apk
-          path: ReelPocket/bin/Debug/net10.0-android/**/*.apk
-          if-no-files-found: error
-          retention-days: 14
+          tag_name: latest
+          name: ReelPocket APK
+          body: Automatically built Android APK.
+          prerelease: true
+          make_latest: true
+          files: ReelPocket/bin/Debug/net10.0-android/**/*.apk
+          fail_on_unmatched_files: true
