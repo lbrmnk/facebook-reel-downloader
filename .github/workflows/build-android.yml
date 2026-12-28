@@ -1,0 +1,34 @@
+name: Build ReelPocket APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "ReelPocket/**"
+      - ".github/workflows/build-android.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Install Android workload
+        run: dotnet workload install android
+
+      - name: Build installable debug APK
+        run: dotnet publish ReelPocket/ReelPocket.csproj -f net9.0-android -c Debug -p:AndroidPackageFormat=apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ReelPocket-debug-apk
+          path: ReelPocket/bin/Debug/net9.0-android/**/*.apk
+          if-no-files-found: error
+          retention-days: 14
