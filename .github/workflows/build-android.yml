@@ -64,10 +64,10 @@ jobs:
       - name: Publish APK as direct download
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: ReelPocket APK
+          tag_name: build-${{ github.run_number }}
+          name: ReelPocket APK build ${{ github.run_number }}
           body: Automatically built Android APK. The signing key is persisted between builds for in-place updates.
-          prerelease: true
+          prerelease: false
           make_latest: true
-          files: ReelPocket/bin/Debug/net10.0-android/**/*.apk
+          files: ReelPocket/bin/Debug/net10.0-android/*-Signed.apk
           fail_on_unmatched_files: true
